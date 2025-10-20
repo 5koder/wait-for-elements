@@ -12,7 +12,7 @@
 function waitForElems(obj) {
   var tick;
   var id = 'fke' + Math.floor(Math.random() * 12345);
-  var type = window.MutationObserver ? (obj.mode || 'M') : 'S';
+  var type = typeof window !== 'undefined' && window.MutationObserver ? (obj.mode || 'M') : 'S';
   var lastMutation = Date.now();
   var lastCall = Date.now();
   var context = obj.context;
@@ -23,7 +23,7 @@ function waitForElems(obj) {
   };
   var onChange = obj.onchange;
   var queuedCall;
-  var domLoaded = document && document.readyState !== 'loading';
+  var domLoaded = typeof document !== 'undefined' && document.readyState !== 'loading';
 
   function throttle(func) {
     var now = Date.now();
@@ -59,7 +59,10 @@ function waitForElems(obj) {
   }
   
   function connect() {
-    context = context || document.body;
+    context = context || (typeof document !== 'undefined' ? document.body : null);
+    if (!context) {
+      return;
+    }
     if (type === 'M') {
       tick = new MutationObserver(function() {
         if (sel) throttle.call(null, findElem.bind(null, sel));
@@ -72,15 +75,16 @@ function waitForElems(obj) {
     if (sel) findElem(sel);
   }
   
-  if(domLoaded) {
+  if (domLoaded) {
     connect();
-  } else {
+  } else if (typeof window !== 'undefined') {
     window.addEventListener('DOMContentLoaded', connect);
   }
   
   return {
     type: type,
     stop: function() {
+      if (!tick) return;
       if (type === 'M') {
         tick.disconnect();
       } else {
@@ -97,7 +101,7 @@ function waitForElems(obj) {
  */
 function waitForUrl(regex, action, stopLooking) {
   function checkUrl(urlTest) {
-    var url = window.location.href;
+    var url = typeof window !== 'undefined' ? window.location.href : '';
     if (url !== lastUrl && urlTest(url)) {
       if (stopLooking) {
         clearInterval(tick);
